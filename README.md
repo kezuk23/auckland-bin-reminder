@@ -2,6 +2,10 @@
 
 A GitHub Actions service that checks Auckland Council's current household collection dates and emails only the bins due tomorrow. It runs in GitHub's cloud; your computer and Codex can be closed.
 
+## Deployment status
+
+Scheduled delivery is disabled by default. Council returned HTTP 406 from both Linux and macOS GitHub-hosted runners, including browser requests. Resolve and verify the live lookup before enabling reminders. Keep the previous reminder system in use meanwhile.
+
 ## Setup
 
 This repository can be public: personal configuration belongs only in encrypted repository secrets. In **Settings → Secrets and variables → Actions → New repository secret**, add:
@@ -18,7 +22,7 @@ Optionally set the Actions repository **variable** `EMAIL_TO` to deliver to a di
 
 1. Open **Actions → Bin reminders → Run workflow** and choose `check`. Confirm that all three live collection dates are correct.
 2. Run again with `test-email`. Confirm receipt and an iPhone notification. A Gmail email sent to yourself may not trigger a push notification even when delivery succeeds.
-3. The schedule is daily at **7 pm Pacific/Auckland**, with another attempt at **7:30 pm**. GitHub may delay scheduled runs; this is not an exact-time alarm. Daylight saving is handled by GitHub's schedule timezone and Python's Auckland date calculation.
+3. After both checks pass, set the Actions repository variable `REMINDERS_ENABLED` to `true`. Until then scheduled jobs are skipped. The schedule is daily at **7 pm Pacific/Auckland**, with another attempt at **7:30 pm**. GitHub may delay scheduled runs; this is not an exact-time alarm. Daylight saving is handled by GitHub's schedule timezone and Python's Auckland date calculation.
 4. Once the cloud lookup and test email both succeed, disable the older Codex automation to avoid two services sending reminders.
 
 Tests: `python -m unittest -v`. Run locally with Python 3.12, `pip install -r requirements.txt`, and `COUNCIL_URL` in the environment. The default `python reminder.py` checks dates without sending email.
