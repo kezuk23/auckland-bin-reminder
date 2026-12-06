@@ -60,7 +60,7 @@ def fetch_dates(url, today):
     print('Council rejected the HTTP client; trying Chromium.')
     from playwright.sync_api import sync_playwright
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=False)
+        browser = playwright.chromium.launch(headless=os.sys.platform == 'darwin')
         try:
             page = browser.new_page(locale='en-NZ', timezone_id='Pacific/Auckland')
             navigation = page.goto(url, wait_until='domcontentloaded', timeout=60000)
