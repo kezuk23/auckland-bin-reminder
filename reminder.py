@@ -121,7 +121,10 @@ def deliver(subject, body, key):
     message['Subject'] = subject
     message['Message-ID'] = f'<auckland-bin-{key}@github-actions.local>'
     message.set_content(body)
-    with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=45, context=ssl.create_default_context()) as smtp:
+    with smtplib.SMTP('smtp.gmail.com', 587, timeout=45) as smtp:
+        smtp.ehlo()
+        smtp.starttls(context=ssl.create_default_context())
+        smtp.ehlo()
         smtp.login(username, os.environ['GMAIL_APP_PASSWORD'].replace(' ', ''))
         state.save(key, 'pending')
         refused = smtp.send_message(message)

@@ -38,14 +38,14 @@ class DateTests(unittest.TestCase):
 
 class DeliveryTests(unittest.TestCase):
     @patch('reminder.State')
-    @patch('reminder.smtplib.SMTP_SSL')
+    @patch('reminder.smtplib.SMTP')
     def test_sent_date_does_not_send_again(self, smtp, state):
         state.return_value.data = {'2026-12-11': 'sent'}
         deliver('subject', 'body', '2026-12-11')
         smtp.assert_not_called()
 
     @patch('reminder.State')
-    @patch('reminder.smtplib.SMTP_SSL')
+    @patch('reminder.smtplib.SMTP')
     def test_ambiguous_send_stops_retry(self, smtp, state):
         state.return_value.data = {'2026-12-11': 'pending'}
         with self.assertRaises(RuntimeError):
@@ -54,7 +54,7 @@ class DeliveryTests(unittest.TestCase):
 
     @patch.dict('os.environ', {'GMAIL_USERNAME': 'test@example.com', 'GMAIL_APP_PASSWORD': 'test'})
     @patch('reminder.State')
-    @patch('reminder.smtplib.SMTP_SSL')
+    @patch('reminder.smtplib.SMTP')
     def test_pending_record_precedes_send_and_sent_record_follows(self, smtp, state):
         state.return_value.data = {}
         order = MagicMock()
