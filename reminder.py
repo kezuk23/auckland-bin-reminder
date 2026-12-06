@@ -53,8 +53,21 @@ def fetch_dates(url, today):
     if not re.fullmatch(r'https://www\.aucklandcouncil\.govt\.nz/en/rubbish-recycling/rubbish-recycling-collections/rubbish-recycling-collection-days/\d+\.html', url):
         raise ValueError('COUNCIL_URL must be an Auckland Council property collection URL')
     response = requests.get(url, impersonate='chrome', timeout=45)
-    response.raise_for_status()
-    return parse_dates(response.text, today)
+    if response.status_code == 200:
+        return parse_dates(response.text, today)
+    if response.status_code != 406:
+        response.raise_for_status()
+    print('Council rejected the HTTP client; trying Chromium.')
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            page = browser.new_page(locale='en-NZ', timezone_id='Pacific/Auckland')
+            page.goto(url, wait_until='domcontentloaded', timeout=60000)
+            page.locator('.acpl-schedule-card').first.wait_for(timeout=30000)
+            return parse_dates(page.content(), today)
+        finally:
+            browser.close()
 
 
 class State:

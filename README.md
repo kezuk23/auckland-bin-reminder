@@ -35,6 +35,6 @@ Private repositories use the GitHub Actions minutes allowance for your account; 
 
 ## How dates are read
 
-The Council site rejects some ordinary HTTP clients. `curl_cffi` sends browser-compatible HTTP requests. Only the card labelled Household collection is parsed. The date's weekday and proximity are validated, including December/January rollover. The service never invents dates from normal weekly or fortnightly patterns and never guesses holiday delays.
+The Council site rejects some ordinary HTTP clients. `curl_cffi` sends browser-compatible HTTP requests, with a Chromium browser fallback when the server returns HTTP 406. Only the card labelled Household collection is parsed. The date's weekday and proximity are validated, including December/January rollover. The service never invents dates from normal weekly or fortnightly patterns and never guesses holiday delays.
 
 References: [workflow schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule), [Google app passwords](https://support.google.com/accounts/answer/185833).
