@@ -60,10 +60,11 @@ def fetch_dates(url, today):
     print('Council rejected the HTTP client; trying Chromium.')
     from playwright.sync_api import sync_playwright
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.launch(headless=False)
         try:
             page = browser.new_page(locale='en-NZ', timezone_id='Pacific/Auckland')
-            page.goto(url, wait_until='domcontentloaded', timeout=60000)
+            navigation = page.goto(url, wait_until='domcontentloaded', timeout=60000)
+            print(f'Chromium response: {navigation.status if navigation else 0}; title: {page.title()}')
             page.locator('.acpl-schedule-card').first.wait_for(timeout=30000)
             return parse_dates(page.content(), today)
         finally:

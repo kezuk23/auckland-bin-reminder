@@ -27,7 +27,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m playwright install --with-deps chromium
-      - run: python reminder.py --mode "$MODE"
+      - run: xvfb-run -a python reminder.py --mode "$MODE"
         env:
           MODE: ${{ inputs.mode || 'send' }}
           COUNCIL_URL: ${{ secrets.COUNCIL_URL }}
