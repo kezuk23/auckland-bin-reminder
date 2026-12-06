@@ -125,7 +125,7 @@ def deliver(subject, body, key):
         smtp.ehlo()
         smtp.starttls(context=ssl.create_default_context())
         smtp.ehlo()
-        smtp.login(username, os.environ['GMAIL_APP_PASSWORD'].replace(' ', ''))
+        smtp.login(username, ''.join(os.environ['GMAIL_APP_PASSWORD'].split()), initial_response_ok=False)
         state.save(key, 'pending')
         refused = smtp.send_message(message)
         if refused:
