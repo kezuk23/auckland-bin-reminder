@@ -4,7 +4,7 @@ A GitHub Actions service that checks Auckland Council's current household collec
 
 ## Deployment status
 
-Scheduled delivery is disabled by default. Council returned HTTP 406 from both Linux and macOS GitHub-hosted runners, including browser requests. Resolve and verify the live lookup before enabling reminders. Keep the previous reminder system in use meanwhile.
+Scheduled delivery is disabled by default. Council returned HTTP 406 from both Linux and macOS GitHub-hosted runners, including browser requests. Resolve and verify the live lookup before enabling reminders. Gmail SMTP tests also disconnected during authentication on ports 465 and 587; no test email was accepted. This does not establish that the credential is incorrect. Keep the previous reminder system in use meanwhile.
 
 ## Setup
 
