@@ -1,0 +1,36 @@
+name: Bin reminders
+on:
+  schedule:
+    - cron: '0,30 19 * * *'
+      timezone: Pacific/Auckland
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check dates without email, send a test email, or run the reminder
+        type: choice
+        options: [check, test-email, send]
+        default: check
+permissions:
+  contents: write
+concurrency:
+  group: bin-reminder
+  cancel-in-progress: false
+jobs:
+  reminder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python reminder.py --mode "$MODE"
+        env:
+          MODE: ${{ inputs.mode || 'send' }}
+          COUNCIL_URL: ${{ secrets.COUNCIL_URL }}
+          GMAIL_USERNAME: ${{ secrets.GMAIL_USERNAME }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ vars.EMAIL_TO }}
+          GH_TOKEN: ${{ github.token }}
