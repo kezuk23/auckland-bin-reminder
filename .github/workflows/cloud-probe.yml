@@ -1,7 +1,5 @@
 name: macOS Council check
 on:
-  push:
-    paths: ['.github/workflows/cloud-probe.yml']
   workflow_dispatch:
 permissions:
   contents: read
