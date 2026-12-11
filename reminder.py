@@ -49,9 +49,24 @@ def parse_dates(html, today):
     return found
 
 
+def google_service(action, **fields):
+    endpoint, _, key = os.environ['GOOGLE_BRIDGE'].strip().partition('#')
+    if not re.fullmatch(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec', endpoint) or len(key) < 32:
+        raise ValueError('Invalid GOOGLE_BRIDGE configuration')
+    payload = json.dumps(dict(action=action, key=key, **fields)).encode()
+    request = Request(endpoint, data=payload, headers={'Content-Type': 'application/json'})
+    with urlopen(request, timeout=70) as response:
+        result = json.load(response)
+    if 'error' in result:
+        raise RuntimeError(result['error'])
+    return result
+
+
 def fetch_dates(url, today):
     if not re.fullmatch(r'https://www\.aucklandcouncil\.govt\.nz/en/rubbish-recycling/rubbish-recycling-collections/rubbish-recycling-collection-days/\d+\.html', url):
         raise ValueError('COUNCIL_URL must be an Auckland Council property collection URL')
+    if os.getenv('GOOGLE_BRIDGE'):
+        return parse_dates(google_service('lookup', url=url)['html'], today)
     response = requests.get(url, impersonate='chrome', timeout=45)
     if response.status_code == 200:
         return parse_dates(response.text, today)
@@ -114,6 +129,13 @@ def deliver(subject, body, key):
         return
     if status:
         raise RuntimeError('Previous delivery outcome is uncertain. Check Gmail Sent before editing .state/reminders.json to retry.')
+    if os.getenv('GOOGLE_BRIDGE'):
+        state.save(key, 'pending')
+        if google_service('send', subject=subject, body=body).get('accepted') is not True:
+            raise RuntimeError('Google did not confirm email acceptance')
+        state.save(key, 'sent')
+        print('Google Mail accepted the message.')
+        return
     username = os.environ['GMAIL_USERNAME']
     message = EmailMessage()
     message['From'] = username
@@ -154,7 +176,7 @@ def weekly_message(dates, thursday, url):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--mode', choices=['check', 'send', 'test-email'], default='check')
+    parser.add_argument('--mode', choices=['check', 'send', 'test-email', 'test-reminder'], default='check')
     args = parser.parse_args()
     now = datetime.now(ZONE)
     if args.mode == 'test-email':
@@ -164,6 +186,12 @@ def main():
     print(json.dumps({k: v.isoformat() for k, v in dates.items()}))
     if args.mode == 'check':
         print('Check only: no email sent.')
+        return
+    if args.mode == 'test-reminder':
+        thursday = now.date() - timedelta(days=(now.weekday() - 3) % 7)
+        subject, body = weekly_message(dates, thursday, os.environ['COUNCIL_URL'])
+        deliver('[Test] ' + subject, 'Preview using the live Council dates, as viewed for '
+                + f'Thursday {thursday:%d %B %Y}.\n\n' + body, f'preview-{now.date()}')
         return
     if now.weekday() != 3 or not 19 <= now.hour < 24:
         raise RuntimeError('Reminders are sent on Thursday evening in Auckland')

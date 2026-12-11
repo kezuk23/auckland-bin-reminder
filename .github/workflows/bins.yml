@@ -8,7 +8,7 @@ on:
       mode:
         description: Check dates without email, send a test email, or run the reminder
         type: choice
-        options: [check, test-email, send]
+        options: [check, test-email, test-reminder, send]
         default: check
 permissions:
   contents: write
@@ -30,6 +30,7 @@ jobs:
       - run: xvfb-run -a python reminder.py --mode "$MODE"
         env:
           MODE: ${{ inputs.mode || 'send' }}
+          GOOGLE_BRIDGE: ${{ secrets.GOOGLE_BRIDGE }}
           COUNCIL_URL: ${{ secrets.COUNCIL_URL }}
           GMAIL_USERNAME: ${{ secrets.GMAIL_USERNAME }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}

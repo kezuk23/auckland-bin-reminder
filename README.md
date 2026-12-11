@@ -7,6 +7,7 @@ A GitHub Actions service that checks Auckland Council's current household collec
 The Thursday schedule is configured. Successful end-to-end delivery is unverified. Council returned HTTP 406 from both Linux and macOS GitHub-hosted runners, including browser requests. Verify the live lookup and Gmail delivery using the manual workflow. Gmail SMTP tests also disconnected during authentication on ports 465 and 587; no test email was accepted. This does not establish that the credential is incorrect. Keep the previous reminder system in use meanwhile.
 
 ## Setup
+For the Google-hosted lookup and email option, see [Google setup](google/README.md). The manual `test-reminder` mode exercises the complete live path.
 
 This repository can be public: personal configuration belongs only in encrypted repository secrets. In **Settings → Secrets and variables → Actions → New repository secret**, add:
 
