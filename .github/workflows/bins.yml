@@ -1,7 +1,7 @@
 name: Bin reminders
 on:
   schedule:
-    - cron: '0,30 19 * * *'
+    - cron: '0 19 * * 4'
       timezone: Pacific/Auckland
   workflow_dispatch:
     inputs:
@@ -17,7 +17,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   reminder:
-    if: github.event_name == 'workflow_dispatch' || vars.REMINDERS_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

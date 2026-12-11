@@ -134,6 +134,24 @@ def deliver(subject, body, key):
     print('Gmail accepted the email. iPhone notification depends on Gmail settings.')
 
 
+def weekly_message(dates, thursday, url):
+    friday = thursday + timedelta(days=1)
+    saturday = thursday + timedelta(days=2)
+    upcoming = sorted({day for day in dates.values() if day > thursday})
+    if not upcoming:
+        raise ValueError('Council shows no upcoming collection')
+    weekend = [day for day in upcoming if day <= saturday]
+    days = weekend or upcoming[:1]
+    subject = ('Bin collection moved to Saturday' if days == [saturday]
+               else 'Bin collection: ' + ' and '.join(day.strftime('%A') for day in days))
+    lines = []
+    for day in days:
+        bins = ', '.join(name for name, scheduled in dates.items() if scheduled == day)
+        evening = 'Thursday night' if day == friday else (day - timedelta(days=1)).strftime('%A night')
+        lines.append(f'{day:%A %d %B}: {bins}. Put these out on {evening} or before 7 am on collection day.')
+    return subject, '\n\n'.join(lines + ['Auckland Council: ' + url])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--mode', choices=['check', 'send', 'test-email'], default='check')
@@ -144,18 +162,13 @@ def main():
         return
     dates = fetch_dates(os.environ['COUNCIL_URL'], now.date())
     print(json.dumps({k: v.isoformat() for k, v in dates.items()}))
-    tomorrow = now.date() + timedelta(days=1)
-    due = [name for name, day in dates.items() if day == tomorrow]
     if args.mode == 'check':
         print('Check only: no email sent.')
         return
-    if not 19 <= now.hour < 23:
-        raise RuntimeError('Outside the 7–11 pm Auckland sending window; refusing a late or premature reminder')
-    if not due:
-        print('No bins due tomorrow; no email sent.')
-        return
-    key = tomorrow.isoformat()
-    deliver(f'Bin day tomorrow: {key}', f'Collection tomorrow, {tomorrow:%A %d %B %Y}:\n\n' + '\n'.join(f'- {name}' for name in due) + '\n\nPut these bins out tonight or before 7 am tomorrow.\n\nSource: ' + os.environ['COUNCIL_URL'], key)
+    if now.weekday() != 3 or not 19 <= now.hour < 24:
+        raise RuntimeError('Reminders are sent on Thursday evening in Auckland')
+    subject, body = weekly_message(dates, now.date(), os.environ['COUNCIL_URL'])
+    deliver(subject, body, f'weekly-{now.date()}')
 
 
 if __name__ == '__main__':

@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from unittest.mock import patch, MagicMock
-from reminder import parse_dates, deliver
+from reminder import parse_dates, deliver, weekly_message
 
 
 def page(rubbish='Friday, 11 December', food='Friday, 11 December', recycling='Friday, 11 December'):
@@ -22,6 +22,16 @@ class DateTests(unittest.TestCase):
         dates = parse_dates(page('Saturday, 26 December', 'Saturday, 26 December', 'Saturday, 2 January'), date(2026, 12, 25))
         due = [k for k, v in dates.items() if v == date(2026, 12, 26)]
         self.assertEqual(due, ['Rubbish', 'Food scraps'])
+
+    def test_thursday_email_uses_confirmed_bins_and_evening(self):
+        today = date(2026, 12, 24)
+        for day, evening in [('Friday, 25 December', 'Thursday night'), ('Saturday, 26 December', 'Friday night')]:
+            dates = parse_dates(page(day, day, 'Friday, 1 January'), today)
+            subject, body = weekly_message(dates, today, 'source')
+            self.assertIn(day.split(',')[0], subject)
+            self.assertIn(evening, body)
+            self.assertIn('Rubbish, Food scraps', body)
+            self.assertNotIn('Recycling', body)
 
     def test_reject_stale_page(self):
         with self.assertRaises(ValueError):

@@ -1,10 +1,10 @@
 # Auckland bin reminders
 
-A GitHub Actions service that checks Auckland Council's current household collection dates and emails only the bins due tomorrow. It runs in GitHub's cloud; your computer and Codex can be closed.
+A GitHub Actions service that checks Auckland Council's current household collection dates and emails the bins due on Friday or Saturday every Thursday evening. It runs in GitHub's cloud; your computer and Codex can be closed.
 
 ## Deployment status
 
-Scheduled delivery is disabled by default. Council returned HTTP 406 from both Linux and macOS GitHub-hosted runners, including browser requests. Resolve and verify the live lookup before enabling reminders. Gmail SMTP tests also disconnected during authentication on ports 465 and 587; no test email was accepted. This does not establish that the credential is incorrect. Keep the previous reminder system in use meanwhile.
+The Thursday schedule is configured. Successful end-to-end delivery is unverified. Council returned HTTP 406 from both Linux and macOS GitHub-hosted runners, including browser requests. Verify the live lookup and Gmail delivery using the manual workflow. Gmail SMTP tests also disconnected during authentication on ports 465 and 587; no test email was accepted. This does not establish that the credential is incorrect. Keep the previous reminder system in use meanwhile.
 
 ## Setup
 
@@ -22,14 +22,14 @@ Optionally set the Actions repository **variable** `EMAIL_TO` to deliver to a di
 
 1. Open **Actions → Bin reminders → Run workflow** and choose `check`. Confirm that all three live collection dates are correct.
 2. Run again with `test-email`. Confirm receipt and an iPhone notification. A Gmail email sent to yourself may not trigger a push notification even when delivery succeeds.
-3. After both checks pass, set the Actions repository variable `REMINDERS_ENABLED` to `true`. Until then scheduled jobs are skipped. The schedule is daily at **7 pm Pacific/Auckland**, with another attempt at **7:30 pm**. GitHub may delay scheduled runs; this is not an exact-time alarm. Daylight saving is handled by GitHub's schedule timezone and Python's Auckland date calculation.
+3. The workflow runs every Thursday at **7 pm Pacific/Auckland**. It lists the bins for each confirmed collection day and calls out a Saturday shift. If Council lists a different next day, it reports that date. GitHub may delay the start.
 4. Once the cloud lookup and test email both succeed, disable the older Codex automation to avoid two services sending reminders.
 
 Tests: `python -m unittest -v`. Run locally with Python 3.12, `pip install -r requirements.txt`, and `COUNCIL_URL` in the environment. The default `python reminder.py` checks dates without sending email.
 
 ## Delivery records and failures
 
-The workflow has `contents: write` only to maintain `.state/reminders.json` in the repository. Runs are serialized. Each collection date is marked `pending` before SMTP transmission, then `sent` after Gmail accepts it. The second run skips sent reminders. A pending entry stops subsequent sends for that date to avoid a duplicate when delivery was ambiguous. To recover, check Gmail Sent for the matching date first: change the entry to `sent` if delivered; otherwise remove it and manually run `send` before 11 pm Auckland time.
+The workflow has `contents: write` only to maintain `.state/reminders.json` in the repository. Runs are serialized. Each collection date is marked `pending` before SMTP transmission, then `sent` after Gmail accepts it. Repeat runs skip sent reminders. A pending entry stops subsequent sends for that date to avoid a duplicate when delivery was ambiguous. To recover, check Gmail Sent for the matching date first: change the entry to `sent` if delivered; otherwise remove it and manually run `send` on Thursday evening Auckland time.
 
 There is an unavoidable small window between saving `pending` and SMTP delivery: if the runner stops there, manual recovery is required. There is no exactly-once delivery guarantee with SMTP. State commits do not retrigger this workflow because it has no push trigger.
 
