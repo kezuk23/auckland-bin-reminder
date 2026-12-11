@@ -8,14 +8,14 @@ on:
       mode:
         description: Preview or publish a calendar reminder
         type: choice
-        options: [check, test-reminder, send]
+        options: [check, test-reminder, test-webhook, send]
         default: check
       preview_friday:
         description: Optional nominal Friday for a preview (YYYY-MM-DD)
         type: string
   push:
     branches: [main]
-    paths: ['.github/calendar-preview']
+    paths: ['.github/calendar-preview', '.github/webhook-preview']
 permissions:
   contents: write
 concurrency:
@@ -34,9 +34,15 @@ jobs:
           FRIDAY: ${{ inputs.preview_friday }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then FRIDAY=$(cat .github/calendar-preview); fi
+          if [ "$MODE" = test-webhook ]; then MODE=test-reminder; fi
           python3 bin_calendar.py "$MODE" --preview-friday "$FRIDAY"
+      - name: Send by webhook
+        if: inputs.mode == 'test-webhook' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[webhook-test]')) || (vars.CALENDAR_WEBHOOK_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || inputs.mode != 'check'))
+        env:
+          GOOGLE_BRIDGE: ${{ secrets.GOOGLE_BRIDGE }}
+        run: python3 webhook_mail.py
       - name: Publish for email delivery
-        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'check'
+        if: vars.CALENDAR_WEBHOOK_ENABLED != 'true' && inputs.mode != 'test-webhook' && !contains(github.event.head_commit.message, '[webhook-test]') && (github.event_name != 'workflow_dispatch' || inputs.mode != 'check')
         run: |
           git config user.name github-actions[bot]
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
