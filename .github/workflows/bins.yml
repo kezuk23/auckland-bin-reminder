@@ -17,7 +17,7 @@ on:
     branches: [main]
     paths: ['.github/calendar-preview', '.github/webhook-preview']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: bin-reminder
   cancel-in-progress: false
@@ -37,17 +37,7 @@ jobs:
           if [ "$MODE" = test-webhook ]; then MODE=test-reminder; fi
           python3 bin_calendar.py "$MODE" --preview-friday "$FRIDAY"
       - name: Send by webhook
-        if: inputs.mode == 'test-webhook' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[webhook-test]')) || (vars.CALENDAR_WEBHOOK_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || inputs.mode != 'check'))
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'check'
         env:
           GOOGLE_BRIDGE: ${{ secrets.GOOGLE_BRIDGE }}
         run: python3 webhook_mail.py
-      - name: Publish for email delivery
-        if: vars.CALENDAR_WEBHOOK_ENABLED != 'true' && inputs.mode != 'test-webhook' && !contains(github.event.head_commit.message, '[webhook-test]') && (github.event_name != 'workflow_dispatch' || inputs.mode != 'check')
-        run: |
-          git config user.name github-actions[bot]
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .state/calendar-mail.json
-          if ! git diff --cached --quiet; then
-            git commit -m 'Publish calendar reminder'
-            git push origin HEAD:main
-          fi
