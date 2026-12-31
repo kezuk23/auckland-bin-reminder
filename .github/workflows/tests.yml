@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    paths: ['*.py', 'requirements.txt', '.github/workflows/tests.yml']
+    paths: ['*.py', 'requirements.txt', 'test_webhook.js', 'google/Webhook.gs', '.github/workflows/bins.yml', '.github/workflows/tests.yml']
   pull_request:
 permissions:
   contents: read
@@ -15,3 +15,4 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m unittest -v
+      - run: node --test test_webhook.js

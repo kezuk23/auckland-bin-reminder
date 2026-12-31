@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '0 19 * * 4'
       timezone: Pacific/Auckland
+    # Off-hour catch-ups in case the primary run is delayed or dropped.
+    - cron: '17 19 * * 4'
+      timezone: Pacific/Auckland
+    - cron: '17 2 * * 5'
+      timezone: Pacific/Auckland
   workflow_dispatch:
     inputs:
       mode:
@@ -18,6 +23,7 @@ on:
     paths: ['.github/calendar-preview', '.github/webhook-preview']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: bin-reminder
   cancel-in-progress: false
@@ -29,15 +35,26 @@ jobs:
         with:
           ref: main
       - name: Prepare reminder
+        id: prepare
         env:
+          CALENDAR_MAIL_PATH: ${{ runner.temp }}/calendar-mail.json
+          GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.mode || (github.event_name == 'schedule' && 'send') || 'test-reminder' }}
           FRIDAY: ${{ inputs.preview_friday }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then FRIDAY=$(cat .github/calendar-preview); fi
           if [ "$MODE" = test-webhook ]; then MODE=test-reminder; fi
-          python3 bin_calendar.py "$MODE" --preview-friday "$FRIDAY"
+          rm -f "$CALENDAR_MAIL_PATH"
+          if [ "$MODE" = send ]; then
+            # created_at belongs to the original run, including rerun attempts.
+            CREATED_AT=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+            python3 bin_calendar.py send --run-created-at "$CREATED_AT"
+          else
+            python3 bin_calendar.py "$MODE" --preview-friday "$FRIDAY"
+          fi
       - name: Send by webhook
-        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'check'
+        if: steps.prepare.outputs.ready == 'true'
         env:
+          CALENDAR_MAIL_PATH: ${{ runner.temp }}/calendar-mail.json
           GOOGLE_BRIDGE: ${{ secrets.GOOGLE_BRIDGE }}
         run: python3 webhook_mail.py
